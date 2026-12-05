@@ -224,7 +224,7 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         function loadMusicFromDB(){if(EXPORTED_DATA && EXPORTED_DATA.music) return Promise.resolve(dataURLtoBlob(EXPORTED_DATA.music)); if(!db)return Promise.resolve(null);return new Promise(r=>{db.transaction('music',"readonly").objectStore('music').get('bgm').onsuccess=e=>r(e.target.result?e.target.result.data:null)});}
         function dataURLtoBlob(dataurl) { var arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1], bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n); while(n--){ u8arr[n] = bstr.charCodeAt(n); } return new Blob([u8arr], {type:mime}); }
 
-        let scene, camera, renderer, composer, mainGroup, particleSystem=[], photoMeshGroup=new THREE.Group(), snowInstancedMesh, snowDummy=new THREE.Object3D(), snowData=[], clock=new THREE.Clock(), handLandmarker, videoElement, caneTexture, bgmAudio=new Audio(); bgmAudio.loop=true; let isMusicPlaying=false;
+        let scene, camera, renderer, composer, mainGroup, particleSystem=[], photoMeshGroup=new THREE.Group(), snowInstancedMesh, snowDummy=new THREE.Object3D(), snowData=[], clock=new THREE.Clock(), handLandmarker, videoElement, caneTexture, bgmAudio=new Audio('bgm.mp3'); bgmAudio.loop=true; bgmAudio.volume=0.5; let isMusicPlaying=false;
 
         async function init() {
             if (EXPORTED_DATA) {
@@ -689,11 +689,15 @@ if(manualRotateState.x!==0||manualRotateState.y!==0){const s=CONFIG.interaction.
             bind('mb-cam', () => window.toggleCameraDisplay());
             bind('mb-settings', () => { if (window.__sheet) window.__sheet(!window.__sheetOpen); });
 
-            const unlock = () => {
-                if (bgmAudio && bgmAudio.src) bgmAudio.play().then(() => { isMusicPlaying = true; updatePlayBtnUI(true); }).catch(() => {});
-                document.removeEventListener('pointerdown', unlock);
+            const unlockEvents = ['pointerup', 'touchend', 'click', 'keydown'];
+            const unlock = (e) => {
+                const done = () => unlockEvents.forEach(n => document.removeEventListener(n, unlock, true));
+                const t = e && e.target;
+                if (t && t.closest && t.closest('#play-btn, #music-upload-label, [onclick="replayMusic()"]')) return done();
+                if (!bgmAudio.paused) return done();
+                bgmAudio.play().then(() => { isMusicPlaying = true; updatePlayBtnUI(true); done(); }).catch(() => {});
             };
-            document.addEventListener('pointerdown', unlock);
+            unlockEvents.forEach(n => document.addEventListener(n, unlock, true));
         })();
 
         init();
